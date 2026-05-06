@@ -1,17 +1,30 @@
-"""Benchmark report rendering."""
+from pathlib import Path
+from multi_agent_research_lab.core.state import ResearchState
 
-from multi_agent_research_lab.core.schemas import BenchmarkMetrics
+class ReportGenerator:
+    """Hỗ trợ xuất báo cáo nghiên cứu ra các định dạng khác nhau."""
+    
+    def __init__(self, output_dir: str = "reports"):
+        self.output_dir = Path(output_dir)
+        self.output_dir.mkdir(parents=True, exist_ok=True)
 
-
-def render_markdown_report(metrics: list[BenchmarkMetrics]) -> str:
-    """Render benchmark metrics to markdown.
-
-    TODO(student): Add richer analysis, examples, screenshots, and trace links.
-    """
-
-    lines = ["# Benchmark Report", "", "| Run | Latency (s) | Cost (USD) | Quality | Notes |", "|---|---:|---:|---:|---|"]
-    for item in metrics:
-        cost = "" if item.estimated_cost_usd is None else f"{item.estimated_cost_usd:.4f}"
-        quality = "" if item.quality_score is None else f"{item.quality_score:.1f}"
-        lines.append(f"| {item.run_name} | {item.latency_seconds:.2f} | {cost} | {quality} | {item.notes} |")
-    return "\n".join(lines) + "\n"
+    def generate_markdown(self, state: ResearchState, filename: str = "final_report.md") -> Path:
+        """Xuất báo cáo cuối cùng ra file Markdown."""
+        output_path = self.output_dir / filename
+        
+        content = [
+            f"# Báo cáo nghiên cứu: {state.request.query}",
+            "\n## 1. Kết quả cuối cùng",
+            state.final_answer or "Chưa có kết quả.",
+            "\n## 2. Nguồn tham khảo",
+        ]
+        
+        for source in state.sources:
+            content.append(f"- [{source.title}]({source.url}): {source.snippet[:100]}...")
+            
+        content.append("\n## 3. Nhật ký Agent")
+        for res in state.agent_results:
+            content.append(f"- **{res.agent.upper()}**: {res.content}")
+            
+        output_path.write_text("\n".join(content), encoding="utf-8")
+        return output_path
